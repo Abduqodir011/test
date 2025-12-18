@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMO-Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(to right, #8360c3, #2ebf91);
+            color: #fff;
+        }
+
+        h1 {
+            margin-top: 30px;
+            font-size: 2em;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 700px;
+            margin-top: 20px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            transition: 0.5s;
+        }
+
+        .options button {
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .options button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .scoreboard {
+            margin-top: 20px;
+            font-size: 1.2em;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: none;
+            background: #2ebf91;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background: #27a57a;
+        }
+
+        .timer {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #ffeb3b;
+        }
+
+        .chat-container {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 15px;
+            padding: 15px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            transition: 0.3s;
+        }
+
+        .message.ai {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .message.show {
+            animation: fadeIn 0.5s forwards;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SAMO-Test</h1>
+
+    <div class="game-container">
+        <div class="question" id="question">Savol yuklanmoqda...</div>
+        <div class="options" id="options"></div>
+        <div class="timer" id="timer">Vaqt: 15</div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Keyingi savol</button>
+        <div class="scoreboard" id="scoreboard">Ball: 0</div>
+    </div>
+
+    <div class="chat-container" id="chat">
+        <div class="message ai show">AI: Salom! Men siz bilan cheksiz test o‘ynayman. Har bir savolga diqqat bilan javob
+            bering!</div>
+    </div>
+
+    <audio id="correctSound" src="https://freesound.org/data/previews/522/522413_3248244-lq.mp3"></audio>
+    <audio id="wrongSound" src="https://freesound.org/data/previews/256/256113_4486188-lq.mp3"></audio>
+
+    <script>
+        // Funktsiya: cheksiz random savol generatori
+        function generateQuestion() {
+            const pool = [
+                { q: "O‘zbekiston poytaxti qayer?", options: ["Toshkent", "Samarqand", "Buxoro", "Namangan"], answer: 0 },
+                { q: "12+7-1 nechchi?", options: ["3", "18", "5", "6"], answer: 1 },
+                { q: "Eng katta sayyora qaysi?", options: ["Yer", "Mars", "Yupiter", "Saturn"], answer: 2 },
+                { q: "HTML nima?", options: ["Dasturlash tili", "Web til", "Mobil ilova", "Sun’iy intellekt"], answer: 1 },
+                { q: "Python dasturlash tili qaysi sohada ishlatiladi?", options: ["Veb", "AI", "O‘yin", "Hammasi"], answer: 3 },
+                { q: "O‘zbekiston milliy bayrog‘i necha rangdan iborat?", options: ["2", "3", "4", "5"], answer: 1 },
+                { q: "JavaScript nima uchun ishlatiladi?", options: ["Dasturlash", "Grafika", "AI", "Matematika"], answer: 0 },
+                { q: "Mars sayyorasi qanday rangda?", options: ["Qizil", "Yashil", "Moviy", "Sariq"], answer: 0 },
+                { q: "Yer sayyorasining oy nomi nima?", options: ["Oyning o‘zi", "Oy", "Luna", "Selena"], answer: 1 },
+                { q: "CSS nima uchun ishlatiladi?", options: ["Grafika", "Stil", "Dasturlash", "AI"], answer: 1 }
+            ];
+            // Tasodifiy savol
+            pool.sort(() => Math.random() - 0.5);
+            return pool[0];
+        }
+
+        let currentQuestion = generateQuestion();
+        let score = 0, time = 7, timerInterval;
+
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+            const nextBtn = document.getElementById('nextBtn');
+            const scoreboard = document.getElementById('scoreboard');
+            const timerEl = document.getElementById('timer');
+            const chatEl = document.getElementById('chat');
+            const correctSound = document.getElementById('correctSound');
+            const wrongSound = document.getElementById('wrongSound');
+
+            function addChat(message) {
+                const div = document.createElement('div');
+                div.classList.add('message', 'ai', 'show');
+                div.innerText = "AI: " + message;
+                chatEl.appendChild(div);
+                chatEl.scrollTop = chatEl.scrollHeight;
+            }
+
+            function startTimer() {
+                clearInterval(timerInterval);
+                time = 7;
+                timerEl.innerText = "Vaqt: " + time;
+                timerInterval = setInterval(() => {
+                    time--;
+                    timerEl.innerText = "Vaqt: " + time;
+                    if (time <= 0) {
+                        clearInterval(timerInterval);
+                        addChat("Vaqt tugadi! Keyingi savolga o‘ting.");
+                        disableOptions();
+                        nextBtn.style.display = "block";
+                        wrongSound.play();
+                    }
+                }, 1000);
+            }
+
+            function loadQuestion(q) {
+                questionEl.innerText = q.q;
+                optionsEl.innerHTML = "";
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.innerText = opt;
+                    btn.onclick = () => checkAnswer(i, q);
+                    optionsEl.appendChild(btn);
+                });
+                nextBtn.style.display = "none";
+                startTimer();
+                addChat("Savol: " + q.q);
+            }
+
+            function disableOptions() {
+                const buttons = optionsEl.querySelectorAll('button');
+                buttons.forEach(btn => btn.disabled = true);
+            }
+
+            function checkAnswer(selected, q) {
+                disableOptions();
+                clearInterval(timerInterval);
+                const buttons = optionsEl.querySelectorAll('button');
+                buttons.forEach((btn, i) => {
+                    if (i === q.answer) btn.style.background = "#2ebf91";
+                    else if (i === selected) btn.style.background = "#ff4d4d";
+                });
+                if (selected === q.answer) {
+                    score++;
+                    addChat("To‘g‘ri javob! Ballingiz oshdi.");
+                    correctSound.play();
+                } else {
+                    addChat("Noto‘g‘ri javob. To‘g‘ri javob: " + q.options[q.answer]);
+                    wrongSound.play();
+                }
+                scoreboard.innerText = "Ball: " + score;
+                nextBtn.style.display = "block";
+            }
+
+            function nextQuestion() {
+                currentQuestion = generateQuestion();
+                loadQuestion(currentQuestion);
+            }
+
+            // Boshlash
+            loadQuestion(currentQuestion);
+        </script>
+
+</body>
+
+</html>
